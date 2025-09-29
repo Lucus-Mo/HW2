@@ -1,0 +1,293 @@
+---
+title: "p8105_hw2_km4071"
+author: "km4071"
+date: "2025-09-29"
+output: github_document
+---
+
+```{r}
+library(tidyverse)
+library(readxl)
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Problem 1
+```{r}
+pols_df = 
+  read_csv("./fivethirtyeight_datasets/pols-month.csv") |>
+  separate(mon, into = c("year", "month", "day"), sep = "-") |>
+  mutate(
+    year = as.integer(year),
+    month = as.integer(month),
+    day = as.integer(day)
+  ) |>
+  mutate(month = month.name[month]) |>
+  mutate(
+    president = case_when(
+      prez_gop == 0 ~ "dem",
+      prez_gop >= 1 ~ "gop",
+      TRUE ~ NA_character_
+    )
+  ) |>
+  select(-prez_dem, -prez_gop, -day)
+glimpse(pols_df)
+```
+```{r}
+snp_df = 
+  read_csv("./fivethirtyeight_datasets/snp.csv") |>
+  separate(date, into = c("month", "day", "year"), sep = "/") |>
+  mutate(
+    year = as.integer(year),
+    month = as.integer(month),
+    day = as.integer(day)
+  ) |>
+  mutate(
+    year = if_else(year < 50, year + 2000, year + 1900)
+  ) |>
+  mutate(month = month.name[month]) |>
+  arrange(year, match(month, month.name)) |>
+  select(year, month, close)
+
+glimpse(snp_df)
+```
+```{r}
+unemployment_df = 
+  read_csv("./fivethirtyeight_datasets/unemployment.csv") |>
+  rename(year = Year) |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "month",
+    values_to = "unemployment_rate"
+  ) |>
+  mutate(
+    month = case_when(
+      month == "Jan" ~ "January",
+      month == "Feb" ~ "February",
+      month == "Mar" ~ "March",
+      month == "Apr" ~ "April",
+      month == "May" ~ "May",
+      month == "Jun" ~ "June",
+      month == "Jul" ~ "July",
+      month == "Aug" ~ "August",
+      month == "Sep" ~ "September",
+      month == "Oct" ~ "October",
+      month == "Nov" ~ "November",
+      month == "Dec" ~ "December"
+    )
+  ) |>
+  mutate(year = as.integer(year))
+
+glimpse(unemployment_df)
+```
+```{r}
+pols_snp_df = 
+  left_join(pols_df, snp_df, by = c("year", "month"))
+final_df = 
+  left_join(pols_snp_df, unemployment_df, by = c("year", "month"))
+head(final_df)
+dim(final_df)
+```
+
+
+The pols-month dataset contained political data showing the number of national politicians from each party, and whether the president was democratic or republican at any given time.
+The snp dataset contained Standard & Poor's stock market index closing values.
+The unemployment dataset contained the unemployment rate as a percentage for each month across multiple years.
+The resulting dataset from merging all three has 822 observations and 11 variables, spanning years 1947 to 2015. Key variables include: year, month, president, gov_gop, sen_gop, rep_gop, gov_dem, sen_dem, rep_dem, close , and unemployment_rate. 
+
+
+Problem 2
+```{r}
+mr_trash_wheel = 
+  read_excel(
+    "./202409 Trash Wheel Collection Data.xlsx",
+    sheet = "Mr. Trash Wheel",
+    range = cell_cols("A:N"),  
+    skip = 1
+  ) |>
+  janitor::clean_names() |>  
+  filter(!is.na(dumpster)) |>  
+  mutate(
+    sports_balls = as.integer(round(sports_balls)),  
+    trash_wheel = "Mr. Trash Wheel",  
+    year = as.numeric(year)  
+  )
+
+glimpse(mr_trash_wheel)
+```
+```{r}
+prof_trash_wheel = 
+  read_excel(
+    "./202409 Trash Wheel Collection Data.xlsx",
+    sheet = "Professor Trash Wheel",
+    range = cell_cols("A:M"),  
+    skip = 1  # Skip the header row
+  ) |>
+  janitor::clean_names() |>
+  filter(!is.na(dumpster)) |>  
+  mutate(
+    trash_wheel = "Professor Trash Wheel",  
+    year = as.numeric(year)  
+  )
+
+glimpse(prof_trash_wheel)
+```
+```{r}
+gwynnda = 
+  read_excel(
+    "./202409 Trash Wheel Collection Data.xlsx",
+    sheet = "Gwynnda Trash Wheel",
+    range = cell_cols("A:L"),  
+    skip = 1  
+  ) |>
+  janitor::clean_names() |>
+  filter(!is.na(dumpster)) |> 
+  mutate(
+    trash_wheel = "Gwynnda", 
+    year = as.numeric(year)  
+  )
+
+glimpse(gwynnda)
+```
+```{r}
+trash_wheel_combined = 
+  bind_rows(mr_trash_wheel, prof_trash_wheel, gwynnda) |>
+  select(trash_wheel, everything())  
+
+head(trash_wheel_combined)
+
+dim(trash_wheel_combined)
+```
+```{r}
+prof_total_weight = trash_wheel_combined |>
+  filter(trash_wheel == "Professor Trash Wheel") |>
+  summarize(total_weight = sum(weight_tons, na.rm = TRUE)) |>
+  pull(total_weight)
+
+gwynnda_june_2022_cigs = trash_wheel_combined |>
+  filter(trash_wheel == "Gwynnda", 
+         year == 2022, 
+         month == "June") |>
+  summarize(total_cigarette_butts = sum(cigarette_butts, na.rm = TRUE)) |>
+  pull(total_cigarette_butts)
+```
+
+The combined trash wheel dataset contains data from three trash wheels operating in Baltimore's Inner Harbor: Mr. Trash Wheel, Professor Trash Wheel, and Gwynnda. The resulting dataset has 1033 observations and 15 variables.
+
+Key variables include trash_wheel, dumpster, month, year, date, weight_tons, volume_cubic_yards, and various trash types such as plastic_bottles, polystyrene, cigarette_butts, glass_bottles, plastic_bags, wrappers, sports_balls, and homes_powered.
+
+Based on the available data, Professor Trash Wheel collected a total of246.74 tons of trash. In June 2022, Gwynnda collected a total of 18120 cigarette butts.
+
+
+Problem 3
+```{r}
+zip_codes = 
+  read_csv("./zillow_data/Zip Codes.csv", show_col_types = FALSE) |>
+  janitor::clean_names() |>
+  rename(
+    borough = county,
+    zip_code = zip_code
+  ) |>
+  mutate(zip_code = as.character(zip_code))
+
+glimpse(zip_codes)
+```
+```{r}
+zillow_rent = 
+  read_csv("./zillow_data/Zip_zori_uc_sfrcondomfr_sm_month_NYC.csv", show_col_types = FALSE) |>
+  janitor::clean_names() |>
+  rename(
+    zip_code = region_name,
+    borough = county_name
+  ) |>
+  mutate(
+    borough = str_remove(borough, " County"),
+    zip_code = as.character(zip_code)
+  ) |>
+  pivot_longer(
+    cols = starts_with("x"),
+    names_to = "date",
+    values_to = "rent_index",
+    names_prefix = "x"
+  ) |>
+  mutate(
+    date = ymd(date)
+  ) |>
+  select(zip_code, borough, date, rent_index)
+
+glimpse(zillow_rent)
+```
+```{r}
+zillow_zips = zillow_rent |>
+  select(zip_code, borough) |>
+  distinct()
+zillow_final = 
+  left_join(zillow_zips, zip_codes, by = c("zip_code", "borough")) |>
+  inner_join(zillow_rent, by = c("zip_code", "borough")) |>
+  select(zip_code, borough, neighborhood, date, rent_index) |>
+  arrange(zip_code, date)
+
+head(zillow_final)
+dim(zillow_final)
+```
+```{r}
+n_observations = nrow(zillow_final)
+n_unique_zips = n_distinct(zillow_final$zip_code)
+n_unique_neighborhoods = zillow_final |>
+  filter(!is.na(neighborhood)) |>
+  pull(neighborhood) |>
+  n_distinct()
+
+missing_zips = zip_codes |>
+  filter(!zip_code %in% zillow_zips$zip_code) |>
+  select(zip_code, borough, neighborhood) |>
+  arrange(zip_code)
+
+missing_zips |>
+  head(10)
+```
+
+```{r}
+covid_comparison = zillow_final |>
+  filter(date %in% c(ymd("2020-01-31"), ymd("2021-01-31"))) |>
+  select(zip_code, borough, neighborhood, date, rent_index) |>
+  pivot_wider(
+    names_from = date,
+    values_from = rent_index,
+    names_prefix = "rent_"
+  ) |>
+  rename(
+    rent_jan_2020 = `rent_2020-01-31`,
+    rent_jan_2021 = `rent_2021-01-31`
+  ) |>
+  mutate(
+    price_change = rent_jan_2021 - rent_jan_2020,
+    percent_change = (price_change / rent_jan_2020) * 100
+  ) |>
+  filter(!is.na(rent_jan_2020) & !is.na(rent_jan_2021))
+
+top_10_drops = covid_comparison |>
+  arrange(price_change) |>
+  head(10) |>
+  select(zip_code, borough, neighborhood, rent_jan_2020, rent_jan_2021, 
+         price_change, percent_change) |>
+  mutate(
+    rent_jan_2020 = round(rent_jan_2020, 2),
+    rent_jan_2021 = round(rent_jan_2021, 2),
+    price_change = round(price_change, 2),
+    percent_change = round(percent_change, 1)
+  )
+
+knitr::kable(top_10_drops, 
+             col.names = c("ZIP Code", "Borough", "Neighborhood", 
+                          "Jan 2020 Rent", "Jan 2021 Rent", 
+                          "Price Change ($)", "Change (%)"),
+             caption = "Top 10 ZIP Codes with Largest Rental Price Drops (Jan 2020 to Jan 2021)")
+```
+
+The final tidy dataset contains 17,284 total observations of rental price data across NYC. The dataset includes 149 unique ZIP codes and 42 unique neighborhoods. Each observation represents a monthly rent index value for a specific ZIP code, with associated borough and neighborhood information.
+The dataset has 5 variables: zip_code, borough, neighborhood, date, and rent_index.
+Missing ZIP Codes: There are 171 ZIP codes that appear in the ZIP code mapping dataset but not in the Zillow rental price dataset. 
+
+These ZIP codes are likely excluded because they either have too few rental properties, or represent specialized zones.
+
+COVID-19 Impact: The table above shows the 10 ZIP codes with the largest rental price drops between January 2020 and January 2021. The data reveals that Manhattan experienced the most dramatic declines, with Lower Manhattan areas like ZIP code 10007 seeing drops exceeding $900 per month. The percent changes ranged from -14.4% to -22.4%, with ZIP code 10004 experiencing the largest percentage decline. These high-demand neighborhoods, particularly in Lower Manhattan, Lower East Side, and areas like Chelsea and Gramercy Park, were affected as remote work reduced demand for proximity to offices and urban amenities during the pandemic's peak impact on NYC.
