@@ -99,7 +99,7 @@ Problem 2
 ```{r}
 mr_trash_wheel = 
   read_excel(
-    "./202409 Trash Wheel Collection Data.xlsx",
+    "./202509 Trash Wheel Collection Data.xlsx",
     sheet = "Mr. Trash Wheel",
     range = cell_cols("A:N"),  
     skip = 1
@@ -117,7 +117,7 @@ glimpse(mr_trash_wheel)
 ```{r}
 prof_trash_wheel = 
   read_excel(
-    "./202409 Trash Wheel Collection Data.xlsx",
+    "./202509 Trash Wheel Collection Data.xlsx",
     sheet = "Professor Trash Wheel",
     range = cell_cols("A:M"),  
     skip = 1  # Skip the header row
@@ -134,8 +134,8 @@ glimpse(prof_trash_wheel)
 ```{r}
 gwynnda = 
   read_excel(
-    "./202409 Trash Wheel Collection Data.xlsx",
-    sheet = "Gwynnda Trash Wheel",
+    "./202509 Trash Wheel Collection Data.xlsx",
+    sheet = "Gwynns Falls Trash Wheel",
     range = cell_cols("A:L"),  
     skip = 1  
   ) |>
@@ -171,11 +171,11 @@ gwynnda_june_2022_cigs = trash_wheel_combined |>
   pull(total_cigarette_butts)
 ```
 
-The combined trash wheel dataset contains data from three trash wheels operating in Baltimore's Inner Harbor: Mr. Trash Wheel, Professor Trash Wheel, and Gwynnda. The resulting dataset has 1033 observations and 15 variables.
+The combined trash wheel dataset contains data from three trash wheels operating in Baltimore's Inner Harbor: Mr. Trash Wheel, Professor Trash Wheel, and Gwynnda. The resulting dataset has 1188 observations and 15 variables.
 
 Key variables include trash_wheel, dumpster, month, year, date, weight_tons, volume_cubic_yards, and various trash types such as plastic_bottles, polystyrene, cigarette_butts, glass_bottles, plastic_bags, wrappers, sports_balls, and homes_powered.
 
-Based on the available data, Professor Trash Wheel collected a total of246.74 tons of trash. In June 2022, Gwynnda collected a total of 18120 cigarette butts.
+Based on the available data, Professor Trash Wheel collected a total of282.26 tons of trash. In June 2022, Gwynnda collected a total of 18120 cigarette butts.
 
 
 Problem 3
